@@ -72,7 +72,7 @@ Server: `138.68.1.228`, the same droplet as the API, but a separate stack.
 | nginx | `/etc/nginx/sites-available/spoolapp.net` (copy of `deploy/nginx/spoolapp.net.conf`) |
 | HTTPS | `/usr/local/sbin/spoolapp-cert` (copy of `deploy/spoolapp-cert.sh`) runs every 10 min from `/etc/cron.d/spoolapp-cert`. Once `spoolapp.net` (and `www`) resolve to the server, it runs certbot with `--redirect`, then removes its own cron entry. Renewal is handled by `certbot.timer`. |
 
-Repository secrets (Settings → Secrets and variables → Actions): `DEPLOY_HOST` = `138.68.1.228`, `DEPLOY_USER` = `deploy`, `DEPLOY_SSH_KEY` = the `deploy` user's private key (the same key spool-api uses).
+Repository secrets (Settings → Secrets and variables → Actions): `DEPLOY_HOST` = `138.68.1.228`, `DEPLOY_USER` = `deploy`, `DEPLOY_SSH_KEY` = the private half of the `github-actions@spool-web` key in `/home/deploy/.ssh/authorized_keys`. Without these secrets CI still builds and pushes the image and skips the deploy with a warning.
 
 DNS: `A spoolapp.net → 138.68.1.228` and `A www → 138.68.1.228`. `www` redirects to the apex.
 

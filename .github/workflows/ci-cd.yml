@@ -97,15 +97,19 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
+      # Without the secrets the image is still built and pushed; only the deploy is skipped.
       - name: Check deploy secrets
+        id: secrets
         env:
           HAS_SECRETS: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' && secrets.DEPLOY_USER != '' }}
         run: |
-          if [ "$HAS_SECRETS" != "true" ]; then
-            echo "::error::Add DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY repository secrets (see README, Deployment)."
-            exit 1
+          if [ "$HAS_SECRETS" = "true" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Deploy skipped: add DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY repository secrets (see README, Deployment)."
           fi
       - name: Set up SSH
+        if: steps.secrets.outputs.ok == 'true'
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -115,10 +119,12 @@ jobs:
           # Pinned host key of the server (ssh-keyscan -t ed25519 138.68.1.228).
           echo "$DEPLOY_HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINmD5klvdCEZHcuI59+rOhIuioAKCdDk4uEdcJJZZezT" > ~/.ssh/known_hosts
       - name: Upload compose file and deploy script
+        if: steps.secrets.outputs.ok == 'true'
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: scp -i ~/.ssh/deploy deploy/docker-compose.prod.yml deploy/deploy.sh "$TARGET:/opt/spool-site/"
       - name: Pull and restart
+        if: steps.secrets.outputs.ok == 'true'
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -129,6 +135,7 @@ jobs:
              status=\$?; docker logout ghcr.io >/dev/null; exit \$status"
       # Works before and after DNS moves: talk to the server directly with the site's Host header.
       - name: Check the live site
+        if: steps.secrets.outputs.ok == 'true'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
