@@ -18,5 +18,5 @@ COPY --from=build --chown=node:node /app/server.mjs ./
 USER node
 EXPOSE 4321
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:4321/healthz >/dev/null || exit 1
+  CMD node -e "fetch('http://127.0.0.1:4321/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 CMD ["node", "--max-old-space-size=128", "server.mjs"]
