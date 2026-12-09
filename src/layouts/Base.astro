@@ -1,0 +1,103 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getNavPages, getSettings } from '../lib/content';
+
+interface Props {
+  /** Page title; the site name is appended. Omit on the home page to use the SEO title. */
+  title?: string;
+  description?: string;
+  /** Extra JSON-LD objects for this page. */
+  jsonLd?: Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const settings = await getSettings();
+const pages = await getNavPages();
+const { title, description = settings.seo.description, jsonLd = [], noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${settings.siteName}` : settings.seo.title;
+const site = Astro.site ?? new URL(Astro.url.origin);
+const canonical = new URL(Astro.url.pathname === '/' ? '/' : Astro.url.pathname, site).href;
+const ogImage = new URL('/images/og-image.png', site).href;
+const a = settings.announcement;
+
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: settings.siteName,
+  legalName: settings.legalName,
+  url: site.href,
+  logo: new URL('/images/icon-512.png', site).href,
+  email: settings.contactEmail,
+  sameAs: Object.values(settings.social).filter(Boolean),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f10" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={settings.siteName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script type="application/ld+json" set:html={JSON.stringify([organization, ...jsonLd])} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {
+      a.enabled && a.text && (
+        <div class="announce">
+          {a.text}
+          {a.link && <a href={a.link}>Learn more →</a>}
+        </div>
+      )
+    }
+    <Header siteName={settings.siteName} pages={pages} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer settings={settings} pages={pages} />
+    <script>
+      const header = document.querySelector('[data-header]');
+      const onScroll = () => header?.classList.toggle('scrolled', window.scrollY > 8);
+      onScroll();
+      addEventListener('scroll', onScroll, { passive: true });
+
+      // Close the mobile menu after picking a link.
+      document.querySelectorAll('.menu-panel a').forEach((a) =>
+        a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')),
+      );
+
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          }),
+        { rootMargin: '0px 0px -8% 0px' },
+      );
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>

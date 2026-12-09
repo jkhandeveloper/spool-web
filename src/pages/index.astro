@@ -1,0 +1,231 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Thread from '../components/Thread.astro';
+import StoreButtons from '../components/StoreButtons.astro';
+import { getHome, getSettings } from '../lib/content';
+
+const [home, settings] = await Promise.all([getHome(), getSettings()]);
+const { hero, intro, features, howItWorks, privacy, quote, faq, cta } = home;
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'MobileApplication',
+    name: settings.siteName,
+    description: settings.seo.description,
+    applicationCategory: 'HealthApplication',
+    operatingSystem: 'iOS, Android',
+    ...(settings.appStoreUrl || settings.playStoreUrl
+      ? { installUrl: settings.appStoreUrl || settings.playStoreUrl }
+      : {}),
+  },
+];
+if (faq.items.length) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.items.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  });
+}
+---
+
+<Base jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        {hero.eyebrow && <span class="eyebrow">{hero.eyebrow}</span>}
+        <h1>{hero.title}</h1>
+        {hero.subtitle && <p class="lede">{hero.subtitle}</p>}
+        <div class="actions">
+          {
+            hero.primaryCta.label && (
+              <a class="btn" href={hero.primaryCta.href || '#download'}>
+                {hero.primaryCta.label} <Icon name="arrow" size={18} />
+              </a>
+            )
+          }
+          {
+            hero.secondaryCta.label && (
+              <a class="btn ghost" href={hero.secondaryCta.href || '#how-it-works'}>
+                {hero.secondaryCta.label}
+              </a>
+            )
+          }
+        </div>
+        {
+          hero.note && (
+            <p class="hero-note">
+              <Icon name="lock" size={16} /> {hero.note}
+            </p>
+          )
+        }
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="float-chip one"><Icon name="session" size={18} /> Transcribed on your phone</div>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="ps-top"><span>‹ Session</span><span>Draft</span></div>
+            <div class="ps-title">Review your summary</div>
+            <div class="ps-card">
+              <b>What we talked about</b>
+              Saying no at work without guilt, and protecting the evening for rest.
+            </div>
+            <div class="ps-card">
+              <b>Takeaways</b>
+              Boundaries are a kindness to future me, not a failure to keep up.
+            </div>
+            <div class="ps-card">
+              <b>Small steps</b>
+              <div class="ps-goal"><span class="ps-check on"></span>Close the laptop by 7pm</div>
+              <div class="ps-goal"><span class="ps-check"></span>One "let me check and get back to you"</div>
+            </div>
+            <div class="ps-toggle"><span>Keep this summary</span><span class="ps-switch"></span></div>
+            <div class="ps-btn">Save</div>
+          </div>
+        </div>
+        <div class="float-chip two"><Icon name="check" size={18} /> You approve before it's saved</div>
+      </div>
+    </div>
+    <Thread />
+  </section>
+
+  {
+    (intro.title || intro.body) && (
+      <section class="section">
+        <div class="wrap intro reveal">
+          <h2>{intro.title}</h2>
+          <div>
+            {intro.body.split(/\n{2,}/).map((p) => (
+              <p>{p}</p>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    features.items.length > 0 && (
+      <section class="section alt" id="features">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Features</span>
+            <h2>{features.title}</h2>
+            {features.subtitle && <p class="lede">{features.subtitle}</p>}
+          </div>
+          <div class="features">
+            {features.items.map((f) => (
+              <article class="feature reveal">
+                <div class="icon">
+                  <Icon name={f.icon} size={24} />
+                </div>
+                <h3>{f.title}</h3>
+                <p>{f.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    howItWorks.steps.length > 0 && (
+      <section class="section" id="how-it-works">
+        <div class="wrap">
+          <div class="section-head center reveal">
+            <span class="eyebrow">How it works</span>
+            <h2>{howItWorks.title}</h2>
+            {howItWorks.subtitle && <p class="lede" style="margin-inline:auto">{howItWorks.subtitle}</p>}
+          </div>
+          <ol class="steps reveal" style={`--n:${Math.min(howItWorks.steps.length, 5)}`}>
+            {howItWorks.steps.map((s) => (
+              <li class="step">
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section alt" id="privacy">
+    <div class="wrap privacy">
+      <div class="reveal">
+        <span class="eyebrow">Privacy</span>
+        <h2>{privacy.title}</h2>
+        {privacy.body && <p class="lede">{privacy.body}</p>}
+        {
+          privacy.link.label && (
+            <a class="btn ghost" href={privacy.link.href || '/privacy'} style="margin-top:10px">
+              {privacy.link.label} <Icon name="arrow" size={18} />
+            </a>
+          )
+        }
+      </div>
+      <ul class="privacy-points reveal">
+        {
+          privacy.points.map((p) => (
+            <li>
+              <Icon name="shield" size={20} />
+              <span>{p}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {
+    quote.enabled && quote.text && (
+      <section class="quote">
+        <div class="wrap reveal">
+          <blockquote>
+            “{quote.text}”
+            {quote.attribution && <cite>{quote.attribution}</cite>}
+          </blockquote>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    faq.items.length > 0 && (
+      <section class="section" id="faq" style={quote.enabled ? 'padding-top:0' : ''}>
+        <div class="narrow">
+          <div class="section-head center reveal">
+            <span class="eyebrow">FAQ</span>
+            <h2>{faq.title}</h2>
+          </div>
+          <div class="faq">
+            {faq.items.map((f, i) => (
+              <details open={i === 0}>
+                <summary>{f.question}</summary>
+                <div class="answer">{f.answer}</div>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section id="download">
+    <div class="wrap">
+      <div class="cta reveal">
+        <span class="logo" role="img" aria-label={settings.siteName}></span>
+        <h2>{cta.title}</h2>
+        {cta.body && <p>{cta.body}</p>}
+        <StoreButtons appStoreUrl={settings.appStoreUrl} playStoreUrl={settings.playStoreUrl} />
+      </div>
+    </div>
+  </section>
+</Base>

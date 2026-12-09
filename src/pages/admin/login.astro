@@ -1,0 +1,63 @@
+---
+import '../../styles/admin.css';
+import { checkCredentials, setSessionCookie } from '../../lib/auth';
+import { clientIp, rateLimit } from '../../lib/rate-limit';
+
+const rawNext = Astro.url.searchParams.get('next') ?? '/admin';
+// Only same-site admin paths, never protocol-relative URLs.
+const next = /^\/admin(\/[\w\-/]*)?$/.test(rawNext) ? rawNext : '/admin';
+if (Astro.locals.admin) return Astro.redirect(next);
+
+let error = '';
+let email = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  email = String(form.get('email') ?? '').slice(0, 200);
+  const password = String(form.get('password') ?? '').slice(0, 200);
+  const ip = clientIp(Astro.request, Astro.clientAddress);
+  if (!rateLimit(`login:${ip}`, 8, 15 * 60_000)) {
+    error = 'Too many sign-in attempts. Please wait 15 minutes and try again.';
+    Astro.response.status = 429;
+  } else {
+    const admin = await checkCredentials(email, password);
+    if (admin) {
+      const secure = Astro.url.protocol === 'https:';
+      setSessionCookie(Astro.cookies, admin, secure);
+      return Astro.redirect(next, 303);
+    }
+    error = 'That email and password don’t match an admin account.';
+    Astro.response.status = 401;
+  }
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sign in · Spool CMS</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  </head>
+  <body class="login-body">
+    <main class="login-card">
+      <span class="logo" role="img" aria-label="Spool"></span>
+      <h1>Website admin</h1>
+      <p class="muted">Sign in to edit spoolapp.net.</p>
+      {error && <div class="alert err" role="alert">{error}</div>}
+      <form method="post" class="stack">
+        <label class="field">
+          <span>Email</span>
+          <input name="email" type="email" autocomplete="username" required value={email} autofocus />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="button primary" type="submit">Sign in</button>
+      </form>
+      <a class="muted small" href="/">← Back to the website</a>
+    </main>
+  </body>
+</html>

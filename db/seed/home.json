@@ -1,0 +1,74 @@
+{
+  "hero": {
+    "eyebrow": "Your therapy companion",
+    "title": "Bring more of yourself to therapy, and take more of it home.",
+    "subtitle": "Spool is a quiet place to gather your thoughts between sessions, remember what mattered in the room, and turn insight into small, doable steps.",
+    "primaryCta": { "label": "Get the app", "href": "#download" },
+    "secondaryCta": { "label": "See how it works", "href": "#how-it-works" },
+    "note": "Audio never leaves your phone. Nothing is saved until you approve it."
+  },
+  "intro": {
+    "title": "Therapy is an hour a week. Life happens in the other hundred and sixty-seven.",
+    "body": "The thing you meant to bring up shows up on a Tuesday commute, then slips away before Thursday's appointment. The insight that felt so clear in session has blurred by the weekend.\n\nSpool keeps those loose threads together, so every session picks up where the last one left off, and what you learn there actually makes it into your week."
+  },
+  "features": {
+    "title": "Everything between one session and the next",
+    "subtitle": "Gentle tools that fit around your therapy, not the other way round.",
+    "items": [
+      { "icon": "journal", "title": "A journal that remembers for you", "body": "Write whenever something comes up. Mark the entries you want to talk about, and keep the rest just for you." },
+      { "icon": "session", "title": "Consent-first session capture", "body": "Recording starts only after everyone present agrees. Speech becomes text right on your phone, and the audio is never uploaded or saved." },
+      { "icon": "summary", "title": "Summaries you approve", "body": "After a session, Spool drafts the themes, takeaways and next steps. You read, edit and decide what is kept, or keep nothing at all." },
+      { "icon": "goal", "title": "Small steps, not resolutions", "body": "Daily and weekly goals from your session become gentle check-ins, so progress feels doable instead of daunting." },
+      { "icon": "calendar", "title": "Appointments, remembered", "body": "Keep your next session in view, with a reminder when you want one and a prompt to jot down what's on your mind beforehand." },
+      { "icon": "meditation", "title": "Guided pauses", "body": "Short guided meditations, from a three-minute reset to a slower practice, for the moments in between." },
+      { "icon": "insights", "title": "Notice your patterns", "body": "See streaks, recurring themes and how your weeks are going, on your phone or on the web dashboard." },
+      { "icon": "export", "title": "Yours to take or erase", "body": "Export everything you've written, delete all your data, or close your account at any time, right from the app." },
+      { "icon": "bell", "title": "A nudge, never nagging", "body": "An optional daily check-in at the time you choose. Turn it off whenever you like." }
+    ]
+  },
+  "howItWorks": {
+    "title": "A rhythm that supports the work you're already doing",
+    "subtitle": "Five small moments that connect one session to the next.",
+    "steps": [
+      { "title": "Notice", "body": "Jot down what comes up during the week. Flag the entries you want to talk about." },
+      { "title": "Prepare", "body": "Before your appointment, Spool gathers your flagged notes into discussion prompts." },
+      { "title": "Capture", "body": "With everyone's consent, capture the session. Your phone transcribes it, and no audio is kept." },
+      { "title": "Review", "body": "Read the summary draft, edit anything, and keep only what you want to keep." },
+      { "title": "Practice", "body": "Turn takeaways into small goals and check in, one step at a time." }
+    ]
+  },
+  "privacy": {
+    "title": "Private by design, not by promise",
+    "body": "What you share in therapy is some of the most personal information there is. Spool was built so the most sensitive parts never need to leave your hands, and nothing is kept without your say-so.",
+    "points": [
+      "Audio never leaves your phone. Speech is transcribed on the device itself.",
+      "The transcript is deleted as soon as your summary draft is ready.",
+      "Nothing from a session is saved until you have reviewed and approved it.",
+      "Prefer not to record? One switch turns session recording off entirely.",
+      "Export everything or delete your account at any time, from inside the app.",
+      "No ads, no tracking, and your data is never sold."
+    ],
+    "link": { "label": "Read the privacy policy", "href": "/privacy" }
+  },
+  "quote": {
+    "enabled": true,
+    "text": "Spool doesn't do the work of therapy for you. It helps you show up for it, and carry it with you afterwards.",
+    "attribution": "The idea behind Spool"
+  },
+  "faq": {
+    "title": "Questions, answered",
+    "items": [
+      { "question": "Is Spool a replacement for therapy?", "answer": "No. Spool is a companion to the work you do with a qualified professional. It doesn't diagnose, treat or give medical advice, and it isn't a crisis service. If you are in danger, contact your local emergency number." },
+      { "question": "Do I need permission to capture a session?", "answer": "Yes. Spool asks you to confirm that everyone present has agreed before recording starts, every time. Talk to your therapist first; many are happy to support it, and the rules on recording conversations vary by place." },
+      { "question": "Where does the audio go?", "answer": "Nowhere. Speech is turned into text on your phone and the audio is discarded as it goes. It is never uploaded, stored or shared." },
+      { "question": "Who writes the summaries?", "answer": "When a session ends, the text transcript is sent securely to Spool and an AI model drafts a summary. The provider is asked not to store it, and the transcript is deleted from Spool as soon as the draft exists. You then review and edit the draft before anything is saved." },
+      { "question": "Can I use Spool without recording anything?", "answer": "Absolutely. Turn on “Use journals without recording” in More → Privacy & data and Spool becomes a private journal with goals, appointment reminders and guided meditations. No session recording at all." },
+      { "question": "How do I delete my data?", "answer": "In the app, go to More → Privacy & data to export a copy of everything or delete all your data while keeping your account. To close your account completely, tap Delete account at the bottom of the More tab. You can also follow the steps on our account deletion page." },
+      { "question": "Which devices does Spool work on?", "answer": "Spool is an app for iPhone and Android phones. You can also sign in to the web dashboard to look back over your journal, goals and insights on a bigger screen." }
+    ]
+  },
+  "cta": {
+    "title": "Pick up the thread.",
+    "body": "Download Spool and bring a little more of yourself to your next session, and a little more of it home."
+  }
+}

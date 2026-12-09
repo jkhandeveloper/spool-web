@@ -1,0 +1,22 @@
+{
+  "siteName": "Spool",
+  "tagline": "A place for your loose threads. The therapy companion for the days between sessions.",
+  "legalName": "Spool",
+  "legalAddress": "",
+  "contactEmail": "hello@spoolapp.net",
+  "supportEmail": "support@spoolapp.net",
+  "appStoreUrl": "",
+  "playStoreUrl": "",
+  "dashboardUrl": "https://web.spoolapp.net",
+  "seo": {
+    "title": "Spool: your therapy companion for the days between sessions",
+    "description": "Journal between sessions, capture what mattered with private on-device transcription, review AI summaries you control, and turn insight into small steps."
+  },
+  "announcement": {
+    "enabled": false,
+    "text": "Spool is coming to the App Store and Google Play.",
+    "link": "#download"
+  },
+  "social": { "instagram": "", "x": "", "linkedin": "" },
+  "crisisNote": "Spool is not a crisis or emergency service and does not replace professional care. If you are in danger or thinking about harming yourself, call your local emergency number or contact a crisis line right away."
+}

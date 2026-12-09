@@ -1,0 +1,16 @@
+---
+// A loose thread drawn across a section, echoing the logo's line.
+interface Props {
+  variant?: 1 | 2;
+  class?: string;
+}
+const { variant = 1, class: cls = '' } = Astro.props;
+const d =
+  variant === 1
+    ? 'M-10 70 C 160 10, 300 120, 470 64 S 760 -6, 930 52 S 1180 118, 1300 40 c 40 -26 80 -16 70 10 c -10 24 -48 12 -36 -14 C 1350 20, 1420 34, 1460 30'
+    : 'M-10 40 C 200 100, 380 0, 560 50 S 860 110, 1020 40 c 30 -14 60 6 44 22 c -16 14 -40 -6 -24 -24 C 1100 20, 1300 90, 1460 60';
+---
+
+<svg class={`thread ${cls}`} viewBox="0 0 1450 130" preserveAspectRatio="none" aria-hidden="true">
+  <path d={d}></path>
+</svg>

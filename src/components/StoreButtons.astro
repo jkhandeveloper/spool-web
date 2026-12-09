@@ -1,0 +1,37 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  appStoreUrl: string;
+  playStoreUrl: string;
+  onPaper?: boolean;
+}
+const { appStoreUrl, playStoreUrl, onPaper = false } = Astro.props;
+const stores = [
+  { url: appStoreUrl, icon: 'apple', top: 'Download on the', name: 'App Store' },
+  { url: playStoreUrl, icon: 'play', top: 'Get it on', name: 'Google Play' },
+];
+---
+
+<div class:list={['stores', { 'on-paper': onPaper }]}>
+  {
+    stores.map((s) =>
+      s.url ? (
+        <a class="store" href={s.url} rel="noopener" target="_blank">
+          <Icon name={s.icon} size={26} />
+          <span>
+            <small>{s.top}</small>
+            <strong>{s.name}</strong>
+          </span>
+        </a>
+      ) : (
+        <span class="store" aria-disabled="true">
+          <Icon name={s.icon} size={26} />
+          <span>
+            <small>Coming soon to</small>
+            <strong>{s.name}</strong>
+          </span>
+        </span>
+      ),
+    )
+  }
+</div>

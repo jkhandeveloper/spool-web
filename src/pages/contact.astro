@@ -1,0 +1,126 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { getSettings } from '../lib/content';
+import { db } from '../lib/db';
+import { clientIp, rateLimit } from '../lib/rate-limit';
+import { CONTACT_TOPICS, ContactSchema, firstIssue } from '../lib/schemas';
+
+const settings = await getSettings();
+const topicParam = Astro.url.searchParams.get('topic') ?? '';
+let values: Record<string, string> = {
+  name: '',
+  email: '',
+  topic: topicParam in CONTACT_TOPICS ? topicParam : 'support',
+  message: '',
+};
+let error = '';
+let sent = Astro.url.searchParams.get('sent') === '1';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  values = Object.fromEntries(
+    ['name', 'email', 'topic', 'message'].map((k) => [k, String(form.get(k) ?? '')]),
+  );
+  const ip = clientIp(Astro.request, Astro.clientAddress);
+  if (String(form.get('website') ?? '') !== '') {
+    // Honeypot filled in: pretend it worked.
+    return Astro.redirect('/contact?sent=1', 303);
+  } else if (!rateLimit(`contact:${ip}`, 5, 3600_000)) {
+    error = `Too many messages from your network. Please email us at ${settings.contactEmail}.`;
+  } else {
+    const parsed = ContactSchema.safeParse(values);
+    if (!parsed.success) {
+      error = firstIssue(parsed.error).replace(/^\w+: /, '');
+    } else {
+      const m = parsed.data;
+      await db.query(
+        'INSERT INTO contact_messages (name, email, topic, message) VALUES ($1, $2, $3, $4)',
+        [m.name, m.email.toLowerCase(), m.topic, m.message],
+      );
+      return Astro.redirect('/contact?sent=1', 303);
+    }
+  }
+  if (error) Astro.response.status = 400;
+}
+---
+
+<Base title="Contact" description={`Get help with ${settings.siteName}, ask about privacy, or send feedback.`}>
+  <div class="doc-hero">
+    <div class="wrap">
+      <span class="eyebrow">Contact</span>
+      <h1>We'd love to hear from you</h1>
+      <p class="lede">Questions, a problem with the app, a privacy request or an idea: send us a note and a real person will reply, usually within two business days.</p>
+    </div>
+  </div>
+  <div class="wrap contact-grid">
+    <div>
+      {
+        sent ? (
+          <div class="notice ok" role="status">
+            <h3 style="margin:0 0 6px">Thank you, your message is on its way.</h3>
+            <p style="margin:0">We'll reply to the email address you gave us. Please don't include sensitive health details in follow-ups unless you need to.</p>
+          </div>
+        ) : (
+          <form class="form" method="post" action="/contact" novalidate>
+            {error && (
+              <div class="notice err" role="alert">
+                {error}
+              </div>
+            )}
+            <div class="row">
+              <div class="field">
+                <label for="name">Your name</label>
+                <input id="name" name="name" autocomplete="name" required maxlength="120" value={values.name} />
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required maxlength="200" value={values.email} />
+              </div>
+            </div>
+            <div class="field">
+              <label for="topic">What is it about?</label>
+              <select id="topic" name="topic">
+                {Object.entries(CONTACT_TOPICS).map(([k, label]) => (
+                  <option value={k} selected={values.topic === k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="field">
+              <label for="message">Message</label>
+              <textarea id="message" name="message" required minlength="10" maxlength="5000">{values.message}</textarea>
+            </div>
+            <div class="hp" aria-hidden="true">
+              <label for="website">Leave this empty</label>
+              <input id="website" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+            <p class="muted" style="font-size:.9rem;margin:0">
+              We use what you send only to answer you. See our <a href="/privacy">privacy policy</a>.
+            </p>
+            <div>
+              <button class="btn" type="submit">
+                Send message <Icon name="arrow" size={18} />
+              </button>
+            </div>
+          </form>
+        )
+      }
+    </div>
+    <aside class="contact-aside">
+      <div class="card">
+        <h3><Icon name="mail" size={18} /> Email</h3>
+        <p>Support: <a href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a><br />General: <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></p>
+      </div>
+      <div class="card">
+        <h3><Icon name="lock" size={18} /> Privacy requests</h3>
+        <p>To access, export or delete your data, see <a href="/delete-account">account &amp; data deletion</a> or pick “Privacy &amp; data” above.</p>
+      </div>
+      <div class="card">
+        <h3><Icon name="heart" size={18} /> Need help right now?</h3>
+        <p>{settings.crisisNote}</p>
+      </div>
+    </aside>
+  </div>
+</Base>

@@ -1,0 +1,77 @@
+---
+import Icon from './Icon.astro';
+import type { Settings } from '../lib/schemas';
+import type { NavPage } from '../lib/content';
+interface Props {
+  settings: Settings;
+  pages: NavPage[];
+}
+const { settings: s, pages } = Astro.props;
+const footerPages = pages.filter((p) => p.showInFooter);
+const year = new Date().getFullYear();
+const social = (
+  [
+    ['instagram', s.social.instagram, 'Instagram'],
+    ['x', s.social.x, 'X'],
+    ['linkedin', s.social.linkedin, 'LinkedIn'],
+  ] as const
+).filter(([, url]) => url);
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a href="/" aria-label={`${s.siteName} home`} class="brand"><span class="logo" style="height:40px"></span></a>
+        <p class="muted" style="margin-top:14px;max-width:22em">{s.tagline}</p>
+        {
+          social.length > 0 && (
+            <div class="social">
+              {social.map(([icon, url, label]) => (
+                <a href={url} rel="noopener" target="_blank" aria-label={label}>
+                  <Icon name={icon} size={18} />
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#how-it-works">How it works</a></li>
+          <li><a href="/#privacy">Privacy by design</a></li>
+          <li><a href="/#download">Download</a></li>
+          {s.dashboardUrl && <li><a href={s.dashboardUrl}>Web dashboard</a></li>}
+        </ul>
+      </div>
+      <div>
+        <h4>Policies &amp; help</h4>
+        <ul>
+          {footerPages.map((p) => <li><a href={`/${p.slug}`}>{p.title}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <h4>Get in touch</h4>
+        <ul>
+          <li><a href="/contact">Contact us</a></li>
+          <li><a href={`mailto:${s.supportEmail}`}>{s.supportEmail}</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+        </ul>
+      </div>
+    </div>
+    {
+      s.crisisNote && (
+        <div class="crisis" role="note">
+          <Icon name="heart" size={18} />
+          <span>{s.crisisNote}</span>
+        </div>
+      )
+    }
+    <div class="legal-line">
+      <span>© {year} {s.legalName}. All rights reserved.</span>
+      <span>Made with care for the people doing the work.</span>
+    </div>
+  </div>
+</footer>

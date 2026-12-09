@@ -1,0 +1,139 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/jkhandeveloper/spool-web
+
+jobs:
+  test:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: spool_site
+          POSTGRES_PASSWORD: spool_site
+          POSTGRES_DB: spool_site
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U spool_site" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://spool_site:spool_site@localhost:5432/spool_site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # Migrations apply cleanly to an empty database, and the built server answers.
+      - name: Migrate and smoke-test the built server
+        env:
+          SESSION_SECRET: ci-only-secret-0123456789abcdef0123456789
+          ADMIN_EMAIL: ci@example.com
+          ADMIN_PASSWORD: ci-password-123
+          PORT: 4321
+          HOST: 127.0.0.1
+        run: |
+          node server.mjs > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:4321/healthz && break; sleep 1; done
+          for path in / /privacy /terms /support /delete-account /contact /sitemap.xml; do
+            curl -fsS -o /dev/null "http://localhost:4321$path" || { echo "::error::$path failed"; cat server.log; exit 1; }
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4321/admin/api/pages)" = 401
+
+  image:
+    name: Build and push image
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to spoolapp.net
+    needs: image
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://spoolapp.net
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check deploy secrets
+        env:
+          HAS_SECRETS: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' && secrets.DEPLOY_USER != '' }}
+        run: |
+          if [ "$HAS_SECRETS" != "true" ]; then
+            echo "::error::Add DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY repository secrets (see README, Deployment)."
+            exit 1
+          fi
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          # Pinned host key of the server (ssh-keyscan -t ed25519 138.68.1.228).
+          echo "$DEPLOY_HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINmD5klvdCEZHcuI59+rOhIuioAKCdDk4uEdcJJZZezT" > ~/.ssh/known_hosts
+      - name: Upload compose file and deploy script
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: scp -i ~/.ssh/deploy deploy/docker-compose.prod.yml deploy/deploy.sh "$TARGET:/opt/spool-site/"
+      - name: Pull and restart
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -i ~/.ssh/deploy "$TARGET" \
+            "echo '$GHCR_TOKEN' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin >/dev/null \
+             && SITE_IMAGE='${{ env.IMAGE }}:${{ github.sha }}' /opt/spool-site/deploy.sh; \
+             status=\$?; docker logout ghcr.io >/dev/null; exit \$status"
+      # Works before and after DNS moves: talk to the server directly with the site's Host header.
+      - name: Check the live site
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          for i in $(seq 1 10); do
+            curl -fsS -H 'Host: spoolapp.net' "http://$DEPLOY_HOST/healthz" && exit 0
+            sleep 3
+          done
+          echo "Health check failed" >&2; exit 1

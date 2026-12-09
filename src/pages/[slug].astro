@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPublishedPage, getSettings } from '../lib/content';
+import { fillPlaceholders, placeholders, renderMarkdown, tableOfContents } from '../lib/markdown';
+
+const slug = Astro.params.slug ?? '';
+const page = /^[a-z0-9-]{1,80}$/.test(slug) ? await getPublishedPage(slug) : null;
+if (!page) return Astro.rewrite('/404');
+
+const settings = await getSettings();
+const values = placeholders(settings);
+const source = fillPlaceholders(page.body, values);
+const html = renderMarkdown(source);
+const toc = tableOfContents(source);
+const showToc = toc.length >= 4;
+const updated = new Date(page.updatedAt).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+---
+
+<Base title={page.title} description={page.description || undefined}>
+  <div class="doc-hero">
+    <div class="wrap">
+      <span class="eyebrow">{settings.siteName}</span>
+      <h1>{page.title}</h1>
+      <p class="muted">Last updated {updated}</p>
+    </div>
+  </div>
+  <div class:list={['wrap doc-layout', { 'no-toc': !showToc }]}>
+    {
+      showToc && (
+        <aside class="toc" aria-label="On this page">
+          <h4>On this page</h4>
+          <ol>
+            {toc.map((t) => (
+              <li>
+                <a href={`#${t.id}`}>{t.title}</a>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )
+    }
+    <article class="prose" set:html={html} />
+  </div>
+</Base>

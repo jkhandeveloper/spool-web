@@ -1,0 +1,35 @@
+---
+import Icon from './Icon.astro';
+import type { NavPage } from '../lib/content';
+interface Props {
+  siteName: string;
+  pages: NavPage[];
+}
+const { siteName, pages } = Astro.props;
+const here = Astro.url.pathname;
+const links = [
+  { href: '/#features', label: 'Features' },
+  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/#privacy', label: 'Privacy' },
+  { href: '/#faq', label: 'FAQ' },
+  ...pages.filter((p) => p.showInHeader).map((p) => ({ href: `/${p.slug}`, label: p.title })),
+  { href: '/contact', label: 'Contact' },
+];
+---
+
+<header class="site-header" data-header>
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label={`${siteName} home`}><span class="logo"></span></a>
+    <nav class="nav" aria-label="Main">
+      {links.map((l) => <a href={l.href} aria-current={here === l.href ? 'page' : undefined}>{l.label}</a>)}
+      <a class="btn small" href="/#download">Get the app</a>
+    </nav>
+    <details class="menu">
+      <summary aria-label="Open menu"><Icon name="menu" /></summary>
+      <nav class="menu-panel" aria-label="Mobile">
+        {links.map((l) => <a href={l.href}>{l.label}</a>)}
+        <a class="btn" href="/#download">Get the app</a>
+      </nav>
+    </details>
+  </div>
+</header>

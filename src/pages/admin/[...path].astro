@@ -1,0 +1,21 @@
+---
+import '../../styles/admin.css';
+import AdminApp from '../../admin/AdminApp';
+
+const admin = Astro.locals.admin!;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Spool CMS</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  </head>
+  <body>
+    <AdminApp client:only="react" admin={{ id: admin.id, email: admin.email, name: admin.name }} />
+    <noscript>The admin panel needs JavaScript.</noscript>
+  </body>
+</html>
